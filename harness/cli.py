@@ -12,10 +12,13 @@ harness.cli — one command for the whole thing.
 
 import argparse
 import contextlib
+import getpass
 import os
+import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 from . import config as settings
@@ -173,6 +176,45 @@ def do_status():
             print(f"  memory {line.split(':')[-1].strip()} free")
 
 
+def do_setup_sudo(remove=False):
+    """Install or remove /etc/sudoers.d/harness (validated with visudo first)."""
+    target = "/etc/sudoers.d/harness"
+    if remove:
+        done = subprocess.run(["sudo", "rm", "-f", target])
+        if done.returncode == 0:
+            print(f"removed {target}")
+        else:
+            sys.exit(done.returncode)
+        return
+
+    user = getpass.getuser()
+    if not re.match(r"^[a-zA-Z0-9._-]+$", user):
+        sys.exit(f"Refusing unexpected username: {user!r}")
+    rule = f"{user} ALL=(ALL) NOPASSWD: ALL\n"
+    fd, tmp = tempfile.mkstemp(prefix="harness-sudoers-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(rule)
+        os.chmod(tmp, 0o440)
+        check = subprocess.run(["sudo", "visudo", "-cf", tmp])
+        if check.returncode != 0:
+            sys.exit("visudo rejected the generated rule; nothing was changed.")
+        install = subprocess.run(
+            ["sudo", "install", "-m", "0440", "-o", "root", "-g", "wheel", tmp, target]
+        )
+        if install.returncode != 0:
+            sys.exit(install.returncode)
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+
+    verify = subprocess.run(["sudo", "-n", "true"])
+    if verify.returncode == 0:
+        print(f"installed {target} — approved sudo commands now work remotely from your phone.")
+    else:
+        sys.exit("installed rule, but `sudo -n true` still failed.")
+
+
 def main():
     # These two hand off to a parser of their own. Let argparse near them and it
     # eats --help — and anything else it happens to recognise — before the
@@ -189,7 +231,7 @@ def main():
         prog="harness", description="Local AI assistant with tools.")
     parser.add_argument("command", nargs="?", default="start",
                         choices=["start", "stop", "status", "restart",
-                                 "chat", "model", "serve", "deps"])
+                                 "chat", "model", "serve", "deps", "setup-sudo"])
     parser.add_argument("--port", type=int, default=8420)
     parser.add_argument("--remote", action="store_true",
                         help="Reachable from your phone anywhere, over Tailscale.")
@@ -198,6 +240,8 @@ def main():
     parser.add_argument("--tls", action="store_true",
                         help="Serve HTTPS on the Tailscale listener using tailscale cert.")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--remove", action="store_true",
+                        help="With setup-sudo: remove /etc/sudoers.d/harness.")
     parser.add_argument("--rotate-token", action="store_true",
                         help="Invalidate the current phone link and issue a new one.")
     args = parser.parse_args()
@@ -210,6 +254,8 @@ def main():
         do_stop()
     elif args.command == "status":
         do_status()
+    elif args.command == "setup-sudo":
+        do_setup_sudo(remove=args.remove)
     elif args.command == "serve":
         # Foreground, and it stays that way. `start` spawns a detached child and
         # exits, which launchd's KeepAlive reads as a crash — so it relaunched

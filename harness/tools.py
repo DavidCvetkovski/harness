@@ -684,6 +684,25 @@ def edit_file(args, cfg, sink):
     return f"Edited {path}"
 
 
+_SUDO_RE = re.compile(r"(^|[;&|]\s*)(sudo)(?=\s)")
+
+
+def _uses_sudo(command):
+    """True if `command` invokes `sudo` at the start or after a shell operator."""
+    return bool(_SUDO_RE.search(command or ""))
+
+
+def _noninteractive_sudo(command):
+    """Add `-n` after `sudo` so remote/headless runs never hang on a TTY prompt."""
+    def _add_flag(match):
+        prefix, word = match.group(1), match.group(2)
+        rest = command[match.end():].lstrip()
+        if rest.startswith(("-n ", "-n\t", "--non-interactive")):
+            return match.group(0)
+        return f"{prefix}{word} -n"
+    return _SUDO_RE.sub(_add_flag, command)
+
+
 def run_command(args, cfg, sink):
     command = args.get("command", "").strip()
     if not command:
@@ -701,12 +720,19 @@ def run_command(args, cfg, sink):
     if secret and not confirm_secret(secret, sink, "Run a command that reads"):
         return declined(sink, "to run this command")
 
-    if needs_confirmation(command, cfg) and not sink.confirm(
-            "Allow this command?", f"\n  RUN  {command}", "run_command"):
-        return declined(sink, "to run this command")
+    is_sudo = _uses_sudo(command)
+    # `sudo` always confirms individually (kind="" prevents an earlier
+    # "Always" click on ordinary shell commands from auto-approving root).
+    if needs_confirmation(command, cfg):
+        question = "Allow this sudo command?" if is_sudo else "Allow this command?"
+        kind = "" if is_sudo else "run_command"
+        if not sink.confirm(question, f"\n  RUN  {command}", kind):
+            return declined(sink, "to run this command")
 
     if sink and sink.cancelled():
         return "Error: command execution cancelled by user."
+
+    exec_command = _noninteractive_sudo(command) if is_sudo else command
 
     try:
         # Its own process group, so cancelling can take the whole pipeline
@@ -717,7 +743,7 @@ def run_command(args, cfg, sink):
         # forgivingly, because one invalid byte used to throw the whole of it
         # away and report the command as having failed to run.
         proc = subprocess.Popen(
-            command, shell=True, encoding="utf-8", errors="replace",
+            exec_command, shell=True, encoding="utf-8", errors="replace",
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             cwd=project or None,
@@ -750,6 +776,13 @@ def run_command(args, cfg, sink):
         return f"Error executing command: {exc}"
 
     output = (stdout + stderr).strip()
+    if is_sudo and proc.returncode != 0 and (
+        "a password is required" in output.lower()
+        or "a terminal is required" in output.lower()
+    ):
+        output = (f"{output}\n(Remote sudo is not enabled yet on this Mac. "
+                  "Run `bin/harness setup-sudo` once in Terminal on the Mac "
+                  "so approved sudo commands work without a password prompt.)")
     if not output:
         return f"(no output, exit code {proc.returncode})"
     # A failure says so. Without the code, output that read like progress was

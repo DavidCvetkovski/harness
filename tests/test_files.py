@@ -403,6 +403,37 @@ class Commands(TempStateTest):
         result = tools.run_command({"command": "ls"}, cfg, Recorder())
         self.assertIn("does not exist any more", result)
 
+    def test_sudo_detection_and_noninteractive_rewrite(self):
+        self.assertTrue(tools._uses_sudo("sudo pmset -a lowpowermode 0"))
+        self.assertTrue(tools._uses_sudo("echo ok && sudo pmset -a lowpowermode 0"))
+        self.assertFalse(tools._uses_sudo("echo sudo_is_a_word"))
+        self.assertEqual(
+            tools._noninteractive_sudo("sudo pmset -a lowpowermode 0"),
+            "sudo -n pmset -a lowpowermode 0",
+        )
+        self.assertEqual(
+            tools._noninteractive_sudo("sudo -n pmset -a lowpowermode 0"),
+            "sudo -n pmset -a lowpowermode 0",
+        )
+        self.assertEqual(
+            tools._noninteractive_sudo("echo ok && sudo pmset -a lowpowermode 0"),
+            "echo ok && sudo -n pmset -a lowpowermode 0",
+        )
+
+    def test_sudo_always_asks_with_empty_kind_so_session_always_never_bypasses(self):
+        sink = Recorder(allow=False)
+        result = tools.run_command(
+            {"command": "sudo pmset -a lowpowermode 0"},
+            self.cfg(approve_commands="destructive"),
+            sink,
+        )
+        self.assertIn("declined", result)
+        self.assertEqual(len(sink.asked), 1)
+        entry = sink.asked[0]
+        self.assertIn("sudo", entry["question"].lower())
+        self.assertIn("pmset", entry["detail"])
+        self.assertEqual(entry["kind"], "")
+
 
 class Arguments(TempStateTest):
 
