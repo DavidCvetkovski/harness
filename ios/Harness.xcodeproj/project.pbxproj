@@ -23,6 +23,7 @@
 		7309B4663BF12F8DCEBD41E9 /* URLNormalizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 675BD172258592C208C765B2 /* URLNormalizerTests.swift */; };
 		75F34BE8A3BFDACA1C70ACE1 /* SessionsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9737E2148DBEF0ED82759835 /* SessionsSheet.swift */; };
 		85D32C11B479E5EB14EF85B9 /* MessageRowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5FA715EB57788EED8BB04FF /* MessageRowViews.swift */; };
+		8D7080BA134C9360D745B697 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4AE33B2FDE5858864AAEDAC4 /* PrivacyInfo.xcprivacy */; };
 		948D3CD89C39698E7D05C9F3 /* HarnessTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73755BCCF547B635D33A35D8 /* HarnessTheme.swift */; };
 		96CA5A33E87310BB6253D7AA /* SSEParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8772180E109701CFC7037379 /* SSEParser.swift */; };
 		A2CE94408EF71E3FA534F322 /* QRScannerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28EBF8AF9442411F2EF9C8EF /* QRScannerSheet.swift */; };
@@ -55,6 +56,7 @@
 		3A61EF26A26BFA5555F203A4 /* APIModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIModels.swift; sourceTree = "<group>"; };
 		3E3FDA24D75EE141E8D65A5F /* DemoAndStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoAndStoreTests.swift; sourceTree = "<group>"; };
 		48FAD733304A3274F1367E77 /* FolderPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPickerSheet.swift; sourceTree = "<group>"; };
+		4AE33B2FDE5858864AAEDAC4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		57B4D55F9D3B8FB98431B679 /* MainChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainChatView.swift; sourceTree = "<group>"; };
 		5DA95F02E6628CA2EF14FC52 /* SettingsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPages.swift; sourceTree = "<group>"; };
 		675BD172258592C208C765B2 /* URLNormalizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLNormalizerTests.swift; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 				E646B7C925D4EA2C38BAF7D2 /* Assets.xcassets */,
 				B24CE3F4DE2EA196084CA586 /* HarnessApp.swift */,
 				8466A20DEC0BB4C1210F292E /* Info.plist */,
+				4AE33B2FDE5858864AAEDAC4 /* PrivacyInfo.xcprivacy */,
 				DC2966E332794E1CAA2635B5 /* Models */,
 				E45C9CEFF2581560FC23CD62 /* Networking */,
 				917CB2DF5F537D55A0E92862 /* State */,
@@ -259,6 +262,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				29086375504D5CA84ECD5560 /* Assets.xcassets in Resources */,
+				8D7080BA134C9360D745B697 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
